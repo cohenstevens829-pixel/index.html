@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="af">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b16">
+<title>JARVIS BETA 0.1</title>
+<style>
+:root{--cyan:#55dfff;--blue:#168cff;--bg:#050b16;--panel:#0a1728;--muted:#8da8c5}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 35%,#102d4b 0,#071323 42%,#030710 100%);color:#e9f7ff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;overflow-x:hidden}
+main{max-width:620px;margin:auto;padding:24px 18px 36px;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;letter-spacing:2px}
+.pill{border:1px solid #1e5d82;border-radius:30px;padding:6px 10px;color:var(--cyan)}
+h1{font-size:32px;letter-spacing:7px;margin:35px 0 2px;font-weight:500;text-shadow:0 0 18px #168cff}
+.sub{color:var(--muted);letter-spacing:3px;font-size:11px}
+.core{width:min(68vw,270px);aspect-ratio:1;margin:34px auto 22px;position:relative;display:grid;place-items:center}
+.ring{position:absolute;border:1px solid #2aa9e8;border-radius:50%;inset:0;box-shadow:0 0 22px #087ac955,inset 0 0 24px #087ac922}
+.ring.r2{inset:12%;border-color:#4bd8ff88;border-style:dashed;animation:spin 18s linear infinite}
+.ring.r3{inset:25%;border-width:2px;box-shadow:0 0 25px #29bfff55,inset 0 0 22px #29bfff33}
+.core:before,.core:after{content:"";position:absolute;background:#48d9ff;opacity:.65}
+.core:before{width:115%;height:1px}.core:after{height:115%;width:1px}
+.orb{z-index:1;width:36%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eaffff,#43cfff 24%,#0878c8 60%,#041a35 100%);box-shadow:0 0 35px #21bfff,0 0 80px #087ac977}
+.listening .ring.r2{animation-duration:3s}.listening .orb{box-shadow:0 0 45px #48e8ff,0 0 100px #168cff}
+.status{color:var(--cyan);font-size:13px;letter-spacing:2px;margin:3px 0 20px;text-align:center;min-height:20px}
+button{font:inherit;cursor:pointer}
+.mic{border:1px solid #49cfff;background:linear-gradient(180deg,#12395b,#07182c);color:#e8fbff;border-radius:50px;padding:15px 28px;letter-spacing:2px;box-shadow:0 0 24px #168cff55}
+.mic:active{transform:scale(.98)}
+.actions{display:flex;gap:10px;margin:12px 0 20px;flex-wrap:wrap;justify-content:center}
+.small{border:1px solid #234766;background:#0a1728;color:#bdeaff;border-radius:20px;padding:9px 14px;font-size:12px}
+.panel{width:100%;border:1px solid #1c4566;background:#071426cc;border-radius:16px;padding:15px;margin-top:12px;box-shadow:0 10px 30px #0005}
+.panel h2{font-size:11px;letter-spacing:2px;color:var(--cyan);font-weight:500;margin:0 0 10px}
+#log{height:160px;overflow:auto;font-size:14px;line-height:1.5;color:#d5eaff;white-space:pre-wrap}
+.hint{font-size:12px;color:var(--muted);line-height:1.5}
+footer{margin-top:auto;padding-top:24px;color:#6686a5;font-size:10px;letter-spacing:1px;text-align:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main>
+<header><span>STARK INDUSTRIES // PERSONAL AI</span><span class="pill">BETA 0.1</span></header>
+<h1>J.A.R.V.I.S.</h1><div class="sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+<div class="core" id="core"><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="orb"></div></div>
+<div class="status" id="status">STANDBY • DRUK BEGIN</div>
+<button class="mic" id="toggle">▶ BEGIN PRAAT</button>
+<div class="actions">
+<button class="small" id="test">Toets stem</button>
+<button class="small" id="clear">Vee gesprek uit</button>
+</div>
+<section class="panel"><h2>GESPREK</h2><div id="log">JARVIS: Goeiedag. Stelsel gereed. Druk “Begin praat” en sê “Jarvis” gevolg deur jou opdrag.</div></section>
+<section class="panel"><h2>TOETS HIERDIE OPDRAGTE</h2><div class="hint">“Jarvis, hoe gaan dit?”<br>“Jarvis, wat is twee plus twee?”<br>“Jarvis, hoe laat is dit?”<br>“Jarvis, vertel my 'n grap.”<br>“Jarvis, stop.”</div></section>
+<section class="panel"><h2>NOTA</h2><div class="hint">Hierdie is 'n vroeë stem-koppelvlak, nie die volledige AI-brein nie. Spraakherkenning hang van jou blaaier en internet af. Hou hierdie bladsy oop en die skerm aan terwyl jy toets. Die stemkeuse hang af van die stemme wat Android beskikbaar stel.</div></section>
+<footer>JARVIS BETA 0.1 • ANDROID WEB PROTOTYPE</footer>
+</main>
+<script>
+const statusEl=document.getElementById('status'), logEl=document.getElementById('log'), toggle=document.getElementById('toggle'), core=document.getElementById('core');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null, active=false, greeted=false;
+function log(who,msg){logEl.textContent += '\n'+who+': '+msg;logEl.scrollTop=logEl.scrollHeight;}
+function setStatus(s){statusEl.textContent=s;}
+function chooseVoice(){
+ const voices=speechSynthesis.getVoices();
+ return voices.find(v=>/en-GB/i.test(v.lang)&&/male|daniel|george|arthur|oliver/i.test(v.name))
+ || voices.find(v=>/en-GB/i.test(v.lang))
+ || voices.find(v=>/af/i.test(v.lang))
+ || voices[0];
+}
+function speak(text){
+ if(!('speechSynthesis' in window)){log('JARVIS','Jou blaaier ondersteun nie stemuitvoer nie.');return;}
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text); const v=chooseVoice();
+ if(v)u.voice=v;
+ u.rate=.92;u.pitch=.82;u.volume=1;
+ u.onstart=()=>setStatus('JARVIS PRAAT...');
+ u.onend=()=>{if(active)setStatus('LUISTER • SÊ “JARVIS” + OPDRAG');else setStatus('STANDBY');};
+ speechSynthesis.speak(u);
+}
+function answer(raw){
+ let t=raw.toLowerCase().trim();
+ log('JY',raw);
+ if(!/(jarvis|djarvis)/i.test(t)){setStatus('SÊ “JARVIS” VOOR JOU OPDRAG');return;}
+ t=t.replace(/.*?(jarvis|djarvis)[, ]*/i,'').trim();
+ let a;
+ if(!t||/^(hello|hallo|hi|more|môre)$/.test(t)) a='Goeiedag. Ek is aanlyn en gereed om te help.';
+ else if(/hoe gaan dit|how are you/.test(t)) a='Baie goed dankie. Alle basiese stelsels funksioneer normaal.';
+ else if(/tyd|hoe laat|time/.test(t)) a='Dit is tans '+new Date().toLocaleTimeString('af-ZA',{hour:'2-digit',minute:'2-digit'})+'.';
+ else if(/datum|watter dag|date/.test(t)) a='Vandag is '+new Date().toLocaleDateString('af-ZA',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'.';
+ else if(/twee plus twee|2 plus 2|2\\s*\\+\\s*2/.test(t)) a='Twee plus twee is vier.';
+ else if(/grap|joke/.test(t)) a='Waarom kan ' + 'rekenaars nie koud kry nie? Hulle het Windows.';
+ else if(/jou naam|who are you|wie is jy/.test(t)) a='Ek is JARVIS, jou persoonlike assistent in beta-toetsing.';
+ else if(/stop|slaap|hou op/.test(t)){a='Ek gaan nou terug na bystand.';speak(a);stopListening();log('JARVIS',a);return;}
+ else a='Ek het jou opdrag gehoor, maar hierdie beta verstaan nog net basiese toetsopdragte. My volledige AI-brein moet nog gekoppel word.';
+ log('JARVIS',a);speak(a);
+}
+function startListening(){
+ if(!SR){setStatus('SPRAAKHERKENNING NIE BESKIKBAAR');log('JARVIS','Gebruik asseblief Chrome op Android en laat mikrofoontoegang toe.');return;}
+ recognition=new SR();recognition.lang='af-ZA';recognition.continuous=true;recognition.interimResults=false;
+ recognition.onstart=()=>{active=true;toggle.textContent='■ STOP LUISTER';core.classList.add('listening');setStatus('LUISTER • SÊ “JARVIS” + OPDRAG');};
+ recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)answer(e.results[i][0].transcript);}};
+ recognition.onerror=e=>{setStatus('MIKROFOON: '+e.error.toUpperCase());};
+ recognition.onend=()=>{if(active){try{recognition.start();}catch(e){}}else{toggle.textContent='▶ BEGIN PRAAT';core.classList.remove('listening');setStatus('STANDBY');}};
+ try{recognition.start();}catch(e){setStatus('KON NIE BEGIN NIE');}
+}
+function stopListening(){active=false;if(recognition){try{recognition.stop();}catch(e){}}toggle.textContent='▶ BEGIN PRAAT';core.classList.remove('listening');setStatus('STANDBY');}
+toggle.onclick=()=>{if(active)stopListening();else startListening();};
+document.getElementById('test').onclick=()=>speak('Goeiedag. Ek is JARVIS. Stemtoets voltooi.');
+document.getElementById('clear').onclick=()=>{logEl.textContent='JARVIS: Gesprek skoongemaak.';};
+if('speechSynthesis'in window)speechSynthesis.onvoiceschanged=()=>{};
+</script>
+</body>
+</html>
